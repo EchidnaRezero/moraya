@@ -108,8 +108,6 @@ watermarks.local.json
 watermarks.local.json.ots
 *.ots
 
-# AI coding agent project instructions (local only)
-/AGENTS.md
 
 # Sibling repo symlink (moraya-core lives in its own git repo)
 /moraya-core
@@ -127,3 +125,4 @@ watermarks.local.json.ots
 /test-results/
 /playwright-report/
 /playwright/.cache/
+/local/

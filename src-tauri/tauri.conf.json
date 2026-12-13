@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Moraya",
+  "productName": "Typst Viewer",
   "version": "0.45.23",
-  "identifier": "com.moraya.app",
+  "identifier": "app.typstviewer.local",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,90 +12,24 @@
   "app": {
     "windows": [
       {
-        "title": "Moraya",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 600,
-        "minHeight": 400,
-        "decorations": true,
-        "titleBarStyle": "Overlay",
-        "transparent": false,
-        "center": true,
-        "visible": false,
-        "devtools": true,
-        "dragDropEnabled": true
+        "devtools": false,
+        "dragDropEnabled": false,
+        "minWidth": 520,
+        "minHeight": 360,
+        "width": 1050,
+        "height": 760,
+        "title": "Typst Viewer"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; media-src 'self' blob: data: https: http:; connect-src ipc: http://ipc.localhost http://localhost:* http://127.0.0.1:* blob:; font-src 'self' data:",
-      "dangerousDisableAssetCspModification": [
-        "style-src"
-      ]
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ipc: http://ipc.localhost; font-src 'self' data:; object-src 'none'; frame-src 'none'"
     }
   },
-  "plugins": {
-    "deep-link": {
-      "desktop": {
-        "schemes": [
-          "moraya"
-        ]
-      }
-    }
-  },
+  "plugins": {},
   "bundle": {
-    "active": true,
-    "targets": "all",
-    "macOS": {
-      "infoPlist": "./Info.plist",
-      "entitlements": "./entitlements.plist",
-      "minimumSystemVersion": "10.15",
-      "hardenedRuntime": true,
-      "dmg": {
-        "background": "./dmg/background.png",
-        "windowSize": {
-          "width": 660,
-          "height": 480
-        },
-        "appPosition": {
-          "x": 165,
-          "y": 200
-        },
-        "applicationFolderPosition": {
-          "x": 495,
-          "y": 200
-        }
-      }
-    },
+    "active": false,
     "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
       "icons/icon.ico"
-    ],
-    "fileAssociations": [
-      {
-        "ext": [
-          "md",
-          "markdown",
-          "mdown",
-          "mkd",
-          "mkdn",
-          "mdwn",
-          "mdx"
-        ],
-        "name": "Markdown Document",
-        "mimeType": "text/markdown",
-        "role": "Editor"
-      },
-      {
-        "ext": [
-          "txt"
-        ],
-        "name": "Text Document",
-        "mimeType": "text/plain",
-        "role": "Editor"
-      }
     ]
   }
 }
