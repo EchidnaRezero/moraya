@@ -13,7 +13,7 @@
   import ViewModes from "$lib/ui/ViewModes.svelte";
   import { parseLink, jumpToHeading } from "$lib/services/links";
   import "pretendard/dist/web/variable/pretendardvariable.css";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import MermaidZoomModal from "$lib/editor/MermaidZoomModal.svelte";
@@ -44,17 +44,41 @@
   let markdown = $derived(!start && !typst && !/\.txt$/i.test(path));
   let original = $state(false);
   const widthKey = "viewer.documentWidth";
-  function readWidth() {
+  const zoomKey = "viewer.documentZoom";
+  function readSetting(key: string, min: number, max: number) {
     try {
-      const value = Number(localStorage.getItem(widthKey));
-      if (Number.isInteger(value) && value >= 45 && value <= 100) return value;
+      const value = Number(localStorage.getItem(key));
+      if (Number.isInteger(value) && value >= min && value <= max) return value;
     } catch { /* Storage can be unavailable in a restricted WebView. */ }
     return 100;
   }
-  let width = $state(readWidth());
+  let width = $state(readSetting(widthKey, 45, 100));
+  let zoom = $state(readSetting(zoomKey, 50, 300));
+  async function magnify(next: number, pointer?: WheelEvent) {
+    const previous = zoom;
+    zoom = Math.min(300, Math.max(50, next));
+    if (zoom === previous) return;
+    const pane = mode === "직접 편집" ? document.querySelector<HTMLElement>(".canvas") : preview;
+    const content = pane?.firstElementChild;
+    if (!pane || !content || !pane.clientWidth) return;
+    const box = pane.getBoundingClientRect();
+    const x = pointer && pane.contains(pointer.target as Node) ? pointer.clientX : box.left + pane.clientWidth / 2;
+    const y = pointer && pane.contains(pointer.target as Node) ? pointer.clientY : box.top + pane.clientHeight / 2;
+    const before = content.getBoundingClientRect();
+    await tick();
+    const after = content.getBoundingClientRect();
+    pane.scrollLeft += after.left - x + (x - before.left) * zoom / previous;
+    pane.scrollTop += after.top - y + (y - before.top) * zoom / previous;
+  }
+  function wheel(e: WheelEvent) {
+    if (!e.ctrlKey || start || diagram || !e.deltaY) return;
+    e.preventDefault();
+    void magnify(zoom - Math.sign(e.deltaY) * 10, e);
+  }
   $effect(() => {
     const value = width;
     try {
+      localStorage.setItem(zoomKey, String(zoom));
       localStorage.setItem(widthKey, String(value));
     } catch { /* The current window can still resize. */ }
   });
@@ -232,6 +256,11 @@
     }
     if (!e.ctrlKey || e.altKey || diagram) return;
     const k = e.key.toLowerCase();
+    if (!start && ["+", "=", "-", "0"].includes(k)) {
+      e.preventDefault();
+      void magnify(k === "0" ? 100 : zoom + (k === "-" ? -10 : 10));
+      return;
+    }
     if (k === "4" && markdown) {
       e.preventDefault();
       mode = "직접 편집";
@@ -245,9 +274,11 @@
     else if (!start) mode = modes[Number(k) - 1];
   }
   onMount(() => {
+    window.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("click", follow, true);
     document.addEventListener("auxclick", follow, true);
     return () => {
+      window.removeEventListener("wheel", wheel);
       document.removeEventListener("click", follow, true);
       document.removeEventListener("auxclick", follow, true);
     };
@@ -328,7 +359,7 @@
       ><X size={16} /></button
     >
   </aside>{/if}
-<main class:home={start} style:--document-width={width + "%"}>
+<main class:home={start} style:--scale={zoom / 100} style:--document-width={width + "%"}>
   {#if start}<Welcome open={() => open()} {create} {busy} />{/if}
   {#if mode === "직접 편집"}
     {#key revision}
@@ -380,6 +411,11 @@
         aria-valuetext={width + "%"} bind:value={width} />
       <button title="창 너비에 맞추기" aria-label="창 너비에 맞추기"
         onclick={() => (width = 100)}>{width}%</button>
+    </div>
+    <div class="zoom-control" role="group" aria-label="문서 배율">
+      <button title="축소 (Ctrl −)" aria-label="축소" disabled={zoom <= 50} onclick={() => magnify(zoom - 10)}>−</button>
+      <button title="기본 배율 (Ctrl 0)" aria-label="기본 배율" onclick={() => magnify(100)}>{zoom}%</button>
+      <button title="확대 (Ctrl +)" aria-label="확대" disabled={zoom >= 300} onclick={() => magnify(zoom + 10)}>+</button>
     </div>
     <span class="count">{source.length.toLocaleString()}자</span><span
       >UTF-8</span

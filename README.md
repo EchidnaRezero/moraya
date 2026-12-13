@@ -1,4 +1,6 @@
-# Typst Viewer
+# Typst Viewer v1.0.0
+
+[GitHub Releases](https://github.com/EchidnaRezero/moraya/releases)에서 Windows x64 실행 파일과 SHA-256 검증값을 받을 수 있습니다. 실행 파일은 코드 서명 없이 배포합니다.
 
 Windows에서 Markdown과 Typst를 읽고 원문을 수정하는 [Moraya](https://github.com/zouwei/moraya/tree/v0.45.23) 파생판입니다. `viewer` 브랜치에는 문서 기능만 남겼습니다. 이 브랜치의 결합 저작물에는 [GPL-3.0](LICENSE)을 적용합니다. Moraya 원본의 [Apache-2.0 고지](licenses/Moraya-Apache-2.0.txt)와 [편집 엔진의 라이선스 고지](licenses/moraya-core/LICENSING.md)를 보존합니다.
 
@@ -22,13 +24,15 @@ src-tauri\target\release\typst_viewer.exe "example.typ"
 | 이전 문서 | Alt+← |
 | 저장 / 다른 이름으로 저장 | Ctrl+S / Ctrl+Shift+S |
 
-## 본문 폭
+## 확대·축소와 본문 폭
+
+`Ctrl`을 누르고 마우스 휠을 위아래로 돌리면 문서 배율이 50~300% 범위에서 바뀝니다. 하단의 `−`와 `+` 또는 `Ctrl` + `−`와 `Ctrl` + `+`도 사용할 수 있습니다. 배율 숫자를 누르거나 `Ctrl+0`을 누르면 100%가 됩니다.
 
 하단의 **본문 폭** 슬라이더로 각 창의 본문 너비를 45~100%로 조절합니다. 오른쪽 숫자를 누르면 100%로 돌아갑니다. 마지막 설정은 앱을 다시 열어도 유지됩니다.
 
 ## 로컬 업데이트
 
-이 PC에서 변경 사항을 `viewer` 브랜치에 커밋한 뒤 저장소 루트에서 `deploy.cmd`를 실행하세요. 테스트와 빌드가 성공하면 해당 커밋을 포크에 푸시하고 설치된 실행 파일을 교체합니다. 열어 둔 문서를 저장하고 앱을 다시 시작하면 새 버전이 적용됩니다.
+새 버전을 준비할 때 `node scripts/version.mjs 1.0.1`처럼 다음 버전 번호를 지정하면 README와 앱의 버전이 함께 바뀝니다. 변경 사항을 `viewer` 브랜치에 커밋한 뒤 저장소 루트에서 `deploy.cmd`를 실행하세요. 테스트와 빌드가 성공하면 해당 커밋과 `viewer-vX.Y.Z` 태그를 포크에 푸시하고 설치된 실행 파일을 교체합니다. GitHub Releases에서 해당 태그를 선택하고 `local/releases` 아래 버전 폴더의 실행 파일과 `SHA256SUMS.txt`를 변경 내역과 함께 게시합니다. 열어 둔 문서를 저장하고 앱을 다시 시작하면 새 버전이 적용됩니다.
 
 `deploy.cmd check`로 사전 점검을 실행하고, `deploy.cmd rollback`으로 이 PC의 실행 파일을 직전 버전으로 되돌릴 수 있습니다.
 

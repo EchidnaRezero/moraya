@@ -425,3 +425,43 @@ article.moraya-editor a {
     padding-inline: 18px;
   }
 }
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--border-light);
+  padding-left: 8px;
+}
+.zoom-control button {
+  width: 25px;
+  height: 23px;
+  font-size: 16px;
+}
+.zoom-control button:nth-child(2) {
+  width: 46px;
+  font-size: 12px;
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+}
+.preview > :is(.moraya-editor, .plain),
+.canvas .ProseMirror {
+  zoom: var(--scale);
+  width: calc(var(--document-width) * var(--scale));
+}
+.preview > .pages {
+  zoom: var(--scale);
+  width: calc(100% * var(--scale));
+  margin-inline: auto;
+}
+.source-pane textarea {
+  font-size: calc(14px * var(--scale));
+}
+@media (max-width: 960px) {
+  .status .tip { display: none; }
+}
+@media (max-width: 720px) {
+  .status .count, .status > span:last-child { display: none; }
+}
+@media (max-width: 560px) {
+  .status .kind { display: none; }
+}

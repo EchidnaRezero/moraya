@@ -126,6 +126,11 @@ if ($Action -eq 'rollback') {
     $commit = Invoke-Checked git @('rev-parse','HEAD')
     Assert-Release $commit
     Assert-Destination
+    $version = Invoke-Checked node.exe @('scripts/version.mjs')
+    $tag = "viewer-v$version"
+    $ref = "refs/tags/$tag"
+    $published = Invoke-Checked git @('ls-remote','--tags','origin',$ref)
+    if ($published -and ($published -split '\s+')[0] -ne $commit) { throw "Already released: $tag" }
     & (Join-Path $root 'tests\install.ps1')
     if ($Action -eq 'check') { return }
     Invoke-Checked pnpm.cmd @('install','--frozen-lockfile','--ignore-scripts')
@@ -137,7 +142,24 @@ if ($Action -eq 'rollback') {
     $testedHash = Get-ViewerHash $source
     Assert-Release $commit
     Assert-Destination
-    Invoke-Checked git @('push','origin',"$($commit):refs/heads/viewer")
+    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($source).ProductVersion -ne $version) {
+        throw 'Executable version mismatch.'
+    }
+    $output = Join-Path $local "releases\$tag"
+    [IO.Directory]::CreateDirectory($output) | Out-Null
+    Assert-ViewerFolder $output
+    $filename = "TypstViewer-$version-windows-x64.exe"
+    $asset = Join-Path $output $filename
+    if ([IO.File]::Exists($asset) -and (Get-ViewerHash $asset) -ne $testedHash) {
+        throw "Existing release differs. Prepare a new version: $tag"
+    }
+    Copy-ViewerFile $source $asset
+    [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'), "$testedHash  $filename`n")
+    Invoke-Checked git @('push','--atomic','origin',"$($commit):refs/heads/viewer","$($commit):$ref")
+    $tagged = Invoke-Checked git @('ls-remote','--tags','origin',$ref)
+    if (!$tagged -or ($tagged -split '\s+')[0] -ne $commit) { throw 'Remote tag mismatch.' }
+    Invoke-Checked git @('fetch','--no-tags','origin',"$($ref):$ref")
+    Write-Host "Release files ready for GitHub Releases: $output"
     $remote = Invoke-Checked git @('ls-remote','--heads','origin','refs/heads/viewer')
     if (($remote -split '\s+')[0] -ne $commit) { throw 'Remote revision mismatch.' }
     if ((Get-ViewerHash $source) -ne $testedHash) { throw 'Release binary changed.' }
