@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("Markdown, math, Mermaid, tables and zoom", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("+ MD", { exact: true }).click();
+  await page.getByRole("button", { name: /새 Markdown 문서/ }).click();
   await page.getByText("분할", { exact: true }).click();
   await page
     .locator("textarea")
@@ -50,12 +50,12 @@ test("Dark viewer preserves an unsaved buffer when discarding is cancelled", asy
 }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByText("+ MD", { exact: true }).click();
+  await page.getByRole("button", { name: /새 Markdown 문서/ }).click();
   await page.getByText("분할", { exact: true }).click();
   const editor = page.locator("textarea");
   await editor.fill("수정 중");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByText("+ Typst", { exact: true }).click();
+  await page.getByRole("button", { name: /새 Typst 문서/ }).click();
   await expect(editor).toHaveValue("수정 중");
   await expect(page.getByText("저장 안 됨")).toBeVisible();
 });

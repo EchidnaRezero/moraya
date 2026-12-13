@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "theme": "Dark",
         "devtools": false,
         "dragDropEnabled": false,
         "minWidth": 520,
@@ -29,7 +30,7 @@
   "bundle": {
     "active": false,
     "icon": [
-      "icons/icon.ico"
+      "icons/viewer.ico"
     ]
   }
 }

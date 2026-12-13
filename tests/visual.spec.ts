@@ -4,7 +4,7 @@ test("Rendered heading and bold selection round trip through source", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByText("+ MD", { exact: true }).click();
+  await page.getByRole("button", { name: /새 Markdown 문서/ }).click();
   const editor = page.locator(".ProseMirror");
   await editor.click();
   await page.keyboard.insertText("제목");
@@ -69,7 +69,7 @@ test("Editing preserves math, a table and a Mermaid diagram", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByText("+ MD", { exact: true }).click();
+  await page.getByRole("button", { name: /새 Markdown 문서/ }).click();
   await page.keyboard.press("Control+3");
   const input = page.locator("textarea");
   const text = [

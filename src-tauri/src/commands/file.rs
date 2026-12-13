@@ -83,13 +83,48 @@ impl Note {
     }
 }
 
+fn resolve_document(note: &Note, target: &str) -> Result<PathBuf, String> {
+    // Only documents handled by this viewer. Never dispatch to the Windows shell.
+    let target = target.replace('/', "\\");
+    let local = Path::new(&target);
+    let rest = if let Some(std::path::Component::Prefix(prefix)) = local.components().next() {
+        if !matches!(prefix.kind(), std::path::Prefix::Disk(_)) || !local.is_absolute() {
+            return Err("로컬 드라이브의 문서만 열 수 있습니다.".into());
+        }
+        &target[2..]
+    } else {
+        if local.has_root() {
+            return Err("드라이브 문자 또는 상대 경로가 필요합니다.".into());
+        }
+        target.as_str()
+    };
+    if rest.contains(':') || target.chars().any(char::is_control) {
+        return Err("지원하지 않는 링크입니다.".into());
+    }
+    check(local)?;
+    let path = if local.is_absolute() {
+        local.to_owned()
+    } else {
+        note.dir().ok_or("먼저 현재 문서를 저장하세요.")?.join(local)
+    };
+    let path = std::path::absolute(path).map_err(err)?;
+    if !path.is_file() {
+        return Err(format!("연결된 문서를 찾지 못했습니다. {}", path.display()));
+    }
+    Ok(path)
+}
+
 #[tauri::command]
 pub async fn open_file(
     app: tauri::AppHandle,
     state: tauri::State<'_, Document>,
     startup: bool,
+    linked_path: Option<String>,
 ) -> Result<Option<Note>, String> {
-    let path = if startup {
+    let path = if let Some(target) = linked_path {
+        let doc = state.lock().map_err(err)?;
+        Some(resolve_document(&doc, &target)?)
+    } else if startup {
         std::env::args_os().nth(1).map(PathBuf::from)
     } else {
         app.dialog()
@@ -180,6 +215,33 @@ pub fn read_image(state: tauri::State<'_, Document>, src: String) -> Result<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_links() {
+        let dir = tempfile::tempdir().unwrap();
+        let child = dir.path().join("docs");
+        fs::create_dir(&child).unwrap();
+        let source = child.join("notes.md");
+        let linked = dir.path().join("두 번째.typ");
+        fs::write(&source, "notes").unwrap();
+        fs::write(&linked, "OK").unwrap();
+        let doc = Note::load(source).unwrap();
+        for target in ["../두 번째.typ", linked.to_str().unwrap()] {
+            let note = Note::load(resolve_document(&doc, target).unwrap()).unwrap();
+            assert_eq!(note.text, "OK");
+        }
+        for target in [
+            r"\\server\test.md",
+            "//example.com/a.md",
+            "https://example.org/a.md",
+            "test.exe",
+            "absent.md",
+            "notes.md:part.md",
+            "C:notes.md",
+        ] {
+            assert!(resolve_document(&doc, target).is_err());
+        }
+    }
+
     #[test]
     fn roundtrip() {
         let d = tempfile::tempdir().unwrap();

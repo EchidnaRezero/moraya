@@ -1,4 +1,18 @@
 <script lang="ts">
+  import Folder from "@lucide/svelte/icons/folder-open";
+  import FileText from "@lucide/svelte/icons/file-text";
+  import FileCode from "@lucide/svelte/icons/file-code";
+  import FilePlus from "@lucide/svelte/icons/file-plus";
+  import Save from "@lucide/svelte/icons/save";
+  import SaveAll from "@lucide/svelte/icons/save-all";
+  import Moon from "@lucide/svelte/icons/moon";
+  import Sun from "@lucide/svelte/icons/sun";
+  import X from "@lucide/svelte/icons/x";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import Welcome from "$lib/ui/Welcome.svelte";
+  import ViewModes from "$lib/ui/ViewModes.svelte";
+  import { parseLink, jumpToHeading } from "$lib/services/links";
+  import "pretendard/dist/web/variable/pretendardvariable.css";
   import { onMount } from "svelte";
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -71,6 +85,7 @@
             if (id === generation && current === path) {
               previewError = "";
               preview.replaceChildren(page);
+              ready(preview);
             }
           } catch (e) {
             if (id === generation) {
@@ -87,6 +102,40 @@
     };
   });
 
+  const history: string[] = $state([]);
+  let pendingFragment = "";
+  function ready(root: HTMLElement) {
+    const heading = pendingFragment;
+    pendingFragment = "";
+    if (heading && !jumpToHeading(root, heading))
+      error = "제목을 찾지 못했습니다. " + heading;
+  }
+  function back() {
+    const previous = history.at(-1);
+    if (previous) void open(false, previous, "", true);
+  }
+  function follow(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const anchor = event.target.closest<HTMLAnchorElement>(".moraya-editor a");
+    if (!anchor) return;
+    event.preventDefault();
+    if (event.type === "auxclick" || busy || diagram) return;
+    const visual = anchor.closest(".ProseMirror");
+    if (visual && !event.ctrlKey && !event.metaKey) return;
+    const href = anchor.dataset.document ?? anchor.getAttribute("href");
+    if (!href) return;
+    try {
+      const link = parseLink(href);
+      if (link.path) void open(false, link.path, link.fragment);
+      else if (link.fragment) {
+        pendingFragment = link.fragment;
+        error = "";
+        ready(anchor.closest<HTMLElement>(".moraya-editor")!);
+      }
+    } catch (e) {
+      error = String(e);
+    }
+  }
   function discard() {
     return !dirty || confirm("저장하지 않은 변경 내용을 버릴까요?");
   }
@@ -100,6 +149,8 @@
   }
   function create(asTypst: boolean) {
     if (busy || !discard()) return;
+    history.length = 0;
+    pendingFragment = "";
     path = source = saved = error = previewError = "";
     original = false;
     typst = asTypst;
@@ -107,16 +158,29 @@
     mode = asTypst ? "분할" : "직접 편집";
     start = false;
   }
-  async function open(startup = false) {
+  async function open(
+    startup = false,
+    linkedPath?: string,
+    fragment = "",
+    returning = false,
+  ) {
     if (busy || !discard()) return;
     busy = true;
     error = "";
     try {
-      const note = await invoke<Note | null>("open_file", { startup });
+      const note = await invoke<Note | null>("open_file", {
+        startup,
+        linkedPath: linkedPath ?? null,
+      });
       if (note) {
+        if (returning) history.pop();
+        else if (linkedPath && path) history.push(path);
+        else history.length = 0;
+        pendingFragment = fragment;
         load(note);
         revision++;
-        mode = markdown ? "직접 편집" : "보기";
+        mode =
+          markdown && !(linkedPath && mode === "보기") ? "직접 편집" : "보기";
         preview.scrollTop = 0;
       }
     } catch (e) {
@@ -146,6 +210,11 @@
     }
   }
   function key(e: KeyboardEvent) {
+    if (e.altKey && e.key === "ArrowLeft" && !diagram) {
+      e.preventDefault();
+      back();
+      return;
+    }
     if (!e.ctrlKey || e.altKey || diagram) return;
     const k = e.key.toLowerCase();
     if (k === "4" && markdown) {
@@ -161,6 +230,14 @@
     else if (!start) mode = modes[Number(k) - 1];
   }
   onMount(() => {
+    document.addEventListener("click", follow, true);
+    document.addEventListener("auxclick", follow, true);
+    return () => {
+      document.removeEventListener("click", follow, true);
+      document.removeEventListener("auxclick", follow, true);
+    };
+  });
+  onMount(() => {
     if (!isTauri()) return;
     const close = getCurrentWindow().onCloseRequested((e) => {
       if (busy || !discard()) e.preventDefault();
@@ -175,56 +252,69 @@
 <svelte:window onkeydown={key} />
 <svelte:head><title>{title}</title></svelte:head>
 
-<header>
-  <button class="primary" onclick={() => open()} disabled={busy} title="Ctrl+O"
-    >열기</button
-  >
-  <button onclick={() => create(false)} title="Ctrl+N">+ MD</button>
-  <button onclick={() => create(true)} title="Ctrl+Shift+N">+ Typst</button>
-  <button onclick={() => save()} disabled={busy || start} title="Ctrl+S"
-    >저장</button
-  >
-  <button
-    onclick={() => save(true)}
-    disabled={busy || start}
-    title="Ctrl+Shift+S">다른 이름으로 저장</button
-  >
-  {#if typst && mode !== "편집"}
-    <button
-      aria-pressed={original}
-      onclick={() => (original = !original)}
-      title="미리보기 색상 전환"
-      >{original ? "어두운 종이" : "원본 색상"}</button
-    >
-  {/if}
-  <nav>
-    {#if markdown}<button
-        title="Ctrl+4"
-        class:active={mode === "직접 편집"}
-        onclick={() => (mode = "직접 편집")}>직접 편집</button
-      >{/if}
-    {#each modes as label, i}
+{#if !start}
+  <header class="bar">
+    <div class="file-actions">
+      {#if history.length}<button
+          aria-label="이전 문서"
+          title="이전 문서 · Alt+←"
+          disabled={busy}
+          onclick={() => back()}><ArrowLeft size={18} /></button
+        >{/if}
       <button
-        class:active={mode === label}
-        disabled={start}
-        title={"Ctrl+" + (i + 1)}
-        onclick={() => (mode = label)}>{label}</button
+        aria-label="파일 열기"
+        title="파일 열기 · Ctrl+O"
+        onclick={() => open()}
+        disabled={busy}><Folder size={18} /></button
       >
-    {/each}
-  </nav>
-</header>
-{#if error}<aside role="alert">{error}</aside>{/if}
-<main>
-  {#if start}
-    <section>
-      <small>TYPESET &nbsp; / &nbsp; MARKDOWN</small>
-      <h1>Typst Viewer</h1>
-      <p>문서를 열거나 새로 작성하세요.</p>
-      <button class="primary" disabled={busy} onclick={() => open()}
-        >파일 열기　Ctrl+O</button
+      <button
+        aria-label="새 Markdown 문서"
+        title="새 Markdown 문서 · Ctrl+N"
+        onclick={() => create(false)}><FilePlus size={18} /></button
       >
-    </section>
-  {/if}
+      <button
+        aria-label="새 Typst 문서"
+        title="새 Typst 문서 · Ctrl+Shift+N"
+        onclick={() => create(true)}><FileCode size={18} /></button
+      >
+      <i></i>
+      <button
+        aria-label="저장"
+        title="저장 · Ctrl+S"
+        onclick={() => save()}
+        disabled={busy}
+        class:unsaved={dirty}><Save size={18} /></button
+      >
+      <button
+        aria-label="다른 이름으로 저장"
+        title="다른 이름으로 저장 · Ctrl+Shift+S"
+        onclick={() => save(true)}
+        disabled={busy}><SaveAll size={18} /></button
+      >
+      {#if typst && mode !== "편집"}
+        <button
+          aria-pressed={original}
+          onclick={() => (original = !original)}
+          title={original ? "어두운 종이" : "원본 색상"}
+          aria-label={original ? "어두운 종이" : "원본 색상"}
+        >
+          {#if original}<Moon size={18} />{:else}<Sun size={18} />{/if}
+        </button>
+      {/if}
+    </div>
+    <div class="filename" title={path}>
+      <FileText size={15} /><span>{name}</span>{#if dirty}<i></i>{/if}
+    </div>
+    <ViewModes bind:mode {markdown} />
+  </header>
+{/if}
+{#if error}<aside role="alert">
+    {error}<button aria-label="닫기" onclick={() => (error = "")}
+      ><X size={16} /></button
+    >
+  </aside>{/if}
+<main class:home={start}>
+  {#if start}<Welcome open={() => open()} {create} {busy} />{/if}
   {#if mode === "직접 편집"}
     {#key revision}
       {#await visualEditor()}
@@ -232,6 +322,7 @@
       {:then component}
         <component.default
           initial={source}
+          {ready}
           change={(s) => (source = s)}
           {busy}
           zoom={(svg) => (diagram = svg)}
@@ -253,17 +344,24 @@
     <div class="preview" class:original bind:this={preview}></div>
   </div>
 </main>
-<footer>
-  <span title={path}>{start ? "Typst Viewer" : name}</span>
-  {#if dirty}<b>저장 안 됨</b>{/if}
-  {#if !start}<span
-      >{source.length.toLocaleString()}자　{typst
-        ? "Typst"
-        : /\.txt$/i.test(path)
-          ? "TXT"
-          : "Markdown"}　 UTF-8</span
-    >{/if}
-</footer>
+{#if !start}
+  <footer class="status">
+    <span class="kind"
+      >{typst ? "Typst" : /\.txt$/i.test(path) ? "TXT" : "Markdown"}</span
+    >
+    {#if dirty}<b>저장 안 됨</b>{/if}
+    {#if markdown}<span class="tip"
+        >{mode === "직접 편집"
+          ? "Ctrl + 클릭으로 링크 열기"
+          : mode === "보기"
+            ? "읽기 전용"
+            : ""}</span
+      >{/if}
+    <span class="count">{source.length.toLocaleString()}자</span><span
+      >UTF-8</span
+    >
+  </footer>
+{/if}
 {#if diagram}<MermaidZoomModal
     svg={diagram}
     onClose={() => (diagram = null)}

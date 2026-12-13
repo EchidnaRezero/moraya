@@ -1,4 +1,13 @@
 <script lang="ts">
+  import Undo from "@lucide/svelte/icons/undo-2";
+  import Redo from "@lucide/svelte/icons/redo-2";
+  import Paragraph from "@lucide/svelte/icons/pilcrow";
+  import H1 from "@lucide/svelte/icons/heading-1";
+  import H2 from "@lucide/svelte/icons/heading-2";
+  import H3 from "@lucide/svelte/icons/heading-3";
+  import Bold from "@lucide/svelte/icons/letter-b";
+  import Italic from "@lucide/svelte/icons/italic";
+  import Code from "@lucide/svelte/icons/code";
   import { onMount } from "svelte";
   import { setBlockType, toggleMark } from "prosemirror-commands";
   import { undo, redo } from "prosemirror-history";
@@ -9,11 +18,13 @@
 
   let {
     initial,
+    ready,
     change,
     busy,
     zoom,
   }: {
     initial: string;
+    ready: (host: HTMLElement) => void;
     change: (s: string) => void;
     busy: boolean;
     zoom: (svg: SVGSVGElement) => void;
@@ -21,16 +32,16 @@
   let host: HTMLDivElement;
   let view = $state.raw<EditorView>();
   let failure = $state("");
-  const tools: [string, string, Command][] = [
-    ["↶", "실행 취소", undo],
-    ["↷", "다시 실행", redo],
-    ["본문", "본문", setBlockType(schema.nodes.paragraph)],
-    ["H1", "제목 1", setBlockType(schema.nodes.heading, { level: 1 })],
-    ["H2", "제목 2", setBlockType(schema.nodes.heading, { level: 2 })],
-    ["H3", "제목 3", setBlockType(schema.nodes.heading, { level: 3 })],
-    ["B", "굵게", toggleMark(schema.marks.strong)],
-    ["I", "기울임", toggleMark(schema.marks.em)],
-    ["</>", "인라인 코드", toggleMark(schema.marks.code)],
+  const tools: [typeof Undo, string, Command][] = [
+    [Undo, "실행 취소", undo],
+    [Redo, "다시 실행", redo],
+    [Paragraph, "본문", setBlockType(schema.nodes.paragraph)],
+    [H1, "제목 1", setBlockType(schema.nodes.heading, { level: 1 })],
+    [H2, "제목 2", setBlockType(schema.nodes.heading, { level: 2 })],
+    [H3, "제목 3", setBlockType(schema.nodes.heading, { level: 3 })],
+    [Bold, "굵게", toggleMark(schema.marks.strong)],
+    [Italic, "기울임", toggleMark(schema.marks.em)],
+    [Code, "인라인 코드", toggleMark(schema.marks.code)],
   ];
   function run(command: Command) {
     if (!view || busy) return;
@@ -42,7 +53,10 @@
     createEditor(host, initial, change, controller.signal)
       .then((editor) => {
         if (controller.signal.aborted) editor?.destroy();
-        else view = editor;
+        else if (editor) {
+          view = editor;
+          ready(host);
+        }
       })
       .catch((e) => (failure = String(e)));
     const onClick = (e: MouseEvent) => {
@@ -63,13 +77,14 @@
 
 <div class="visual" inert={busy}>
   <div class="tools" role="toolbar" aria-label="본문 서식">
-    {#each tools as [label, title, action]}
+    {#each tools as [Icon, title, action], i}
+      {#if i === 2 || i === 6}<span class="rule"></span>{/if}
       <button
         {title}
         aria-label={title}
         disabled={!view}
         onmousedown={(e) => e.preventDefault()}
-        onclick={() => run(action)}>{label}</button
+        onclick={() => run(action)}><Icon size={17} /></button
       >
     {/each}
   </div>
@@ -82,27 +97,31 @@
 <style>
   .visual {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    min-width: 0;
   }
   .tools {
     display: flex;
+    align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 5px;
-    background: #191e26;
-    border-bottom: 1px solid #30363f;
+    gap: 4px;
+    height: 44px;
+    flex: none;
+    border-bottom: 1px solid var(--border-light);
   }
   .tools button {
-    padding: 5px 10px;
-    font-size: 13px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    color: #bcbcc5;
   }
-  .tools button[title="굵게"] {
-    font-weight: 800;
-  }
-  .tools button[title="기울임"] {
-    font-style: italic;
+  .rule {
+    height: 15px;
+    margin: 0 6px;
+    width: 1px;
+    background: #38383f;
   }
   .canvas {
     flex: 1;

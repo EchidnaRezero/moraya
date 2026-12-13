@@ -20,6 +20,11 @@ const md = new MarkdownIt({
   delimiters: "dollars",
   katexOptions: { trust: false, maxSize: 50 },
 });
+// Keep local paths as inert data until a user activates the link.
+md.renderer.rules.link_open = (tokens, i) => {
+  const href = md.utils.escapeHtml(tokens[i].attrGet("href") ?? "");
+  return '<a href="#" data-document="' + href + '" title="' + href + '">';
+};
 const fence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, i, opts, env, self) => {
   const token = tokens[i];
@@ -52,10 +57,6 @@ export async function renderMarkdown(
     FORBID_TAGS: ["style", "form", "iframe"],
     ADD_TAGS: ["eq", "eqn", "section"],
   });
-  for (const link of page.querySelectorAll("a")) {
-    link.title = link.getAttribute("href") ?? "";
-    link.removeAttribute("href");
-  }
   for (const image of page.querySelectorAll<HTMLImageElement>(
     "img[data-file]",
   )) {
