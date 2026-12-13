@@ -178,8 +178,30 @@ aside button:hover,
 .status .tip {
   color: #9695a0;
 }
-.count {
+.width-control {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.width-control input {
+  width: clamp(76px, 10vw, 148px);
+  height: 16px;
+  margin: 0;
+  cursor: ew-resize;
+  accent-color: var(--accent-color);
+}
+.width-control button {
+  font-variant-numeric: tabular-nums;
+  width: 42px;
+  height: 23px;
+  color: var(--accent-color);
+}
+.width-control button:hover {
+  background: var(--bg-hover);
+}
+.count {
   font-variant-numeric: tabular-nums;
 }
 main {
@@ -193,17 +215,24 @@ main {
     radial-gradient(ellipse 420px 280px at 50% 34%, #2b243942, transparent),
     #141416;
 }
-main > textarea,
+.source-pane,
 .paper {
   flex: 1;
   min-width: 0;
 }
-main > textarea {
+.source-pane {
+  background: #131315;
+  border-right: 1px solid var(--border-light);
+}
+.source-pane textarea {
+  display: block;
+  margin: auto;
+  width: var(--document-width);
+  height: 100%;
   resize: none;
   outline: none;
-  padding: 26px clamp(22px, 4vw, 60px);
+  padding: 26px clamp(14px, 2%, 36px);
   border: 0;
-  border-right: 1px solid var(--border-light);
   font: 14px/1.8 var(--font-mono);
   color: #d6d6de;
   background: #131315;
@@ -230,10 +259,10 @@ aside[role="alert"] {
   flex: 1;
 }
 .moraya-editor {
-  max-width: 860px;
+  width: var(--document-width);
   min-height: 100%;
   margin: auto;
-  padding: clamp(28px, 5vw, 60px) clamp(26px, 6vw, 66px) 22vh;
+  padding: clamp(28px, 5vw, 60px) clamp(14px, 2%, 36px) 22vh;
   overflow-wrap: anywhere;
   font: 16px/1.82 var(--font-sans);
   letter-spacing: -0.012em;
@@ -310,7 +339,7 @@ article.moraya-editor a {
   display: block;
   background: white;
   width: 100%;
-  max-width: 960px;
+  max-width: calc(var(--document-width) - 24px);
   margin: 15px auto;
   box-shadow: 0 1px 5px #0002;
 }
@@ -334,8 +363,9 @@ article.moraya-editor a {
   filter: invert(90%) hue-rotate(180deg);
 }
 .plain {
+  width: var(--document-width);
   margin: auto;
-  padding: 32px;
+  padding: 28px clamp(14px, 2%, 36px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: 15px/1.75 var(--font-mono);
@@ -367,6 +397,11 @@ article.moraya-editor a {
   .filename svg {
     display: none;
   }
+}
+@media (max-width: 660px) {
+  .status { gap: 9px; padding-inline: 10px; }
+  .width-control { gap: 4px; }
+  .count { display: none; }
 }
 @media (max-width: 580px) {
   .bar {

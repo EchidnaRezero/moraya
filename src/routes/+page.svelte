@@ -43,6 +43,21 @@
   let start = $state(true);
   let markdown = $derived(!start && !typst && !/\.txt$/i.test(path));
   let original = $state(false);
+  const widthKey = "viewer.documentWidth";
+  function readWidth() {
+    try {
+      const value = Number(localStorage.getItem(widthKey));
+      if (Number.isInteger(value) && value >= 45 && value <= 100) return value;
+    } catch { /* Storage can be unavailable in a restricted WebView. */ }
+    return 100;
+  }
+  let width = $state(readWidth());
+  $effect(() => {
+    const value = width;
+    try {
+      localStorage.setItem(widthKey, String(value));
+    } catch { /* The current window can still resize. */ }
+  });
   let generation = 0;
   let pending = Promise.resolve();
 
@@ -313,7 +328,7 @@
       ><X size={16} /></button
     >
   </aside>{/if}
-<main class:home={start}>
+<main class:home={start} style:--document-width={width + "%"}>
   {#if start}<Welcome open={() => open()} {create} {busy} />{/if}
   {#if mode === "직접 편집"}
     {#key revision}
@@ -332,12 +347,14 @@
       {/await}
     {/key}
   {:else if !start && mode !== "보기"}
-    <textarea
-      aria-label="원문"
-      readonly={busy}
-      spellcheck="false"
-      bind:value={source}
-    ></textarea>
+    <div class="source-pane">
+      <textarea
+        aria-label="원문"
+        readonly={busy}
+        spellcheck="false"
+        bind:value={source}
+      ></textarea>
+    </div>
   {/if}
   <div class="paper" hidden={mode === "편집" || mode === "직접 편집" || start}>
     {#if previewError}<aside role="alert">{previewError}</aside>{/if}
@@ -357,6 +374,13 @@
             ? "읽기 전용"
             : ""}</span
       >{/if}
+    <div class="width-control">
+      <label for="document-width">본문 폭</label>
+      <input id="document-width" type="range" min="45" max="100"
+        aria-valuetext={width + "%"} bind:value={width} />
+      <button title="창 너비에 맞추기" aria-label="창 너비에 맞추기"
+        onclick={() => (width = 100)}>{width}%</button>
+    </div>
     <span class="count">{source.length.toLocaleString()}자</span><span
       >UTF-8</span
     >
