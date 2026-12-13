@@ -1,6 +1,6 @@
 # Typst Viewer
 
-Windows에서 Markdown과 Typst를 읽고 원문을 수정하는 [Moraya](https://github.com/zouwei/moraya/tree/v0.45.23) 파생판입니다. `viewer` 브랜치에는 문서 기능만 남겼습니다. 원본의 라이선스는 [Apache-2.0](LICENSE)입니다.
+Windows에서 Markdown과 Typst를 읽고 원문을 수정하는 [Moraya](https://github.com/zouwei/moraya/tree/v0.45.23) 파생판입니다. `viewer` 브랜치에는 문서 기능만 남겼습니다. 이 브랜치의 결합 저작물에는 [GPL-3.0](LICENSE)을 적용합니다. Moraya 원본의 [Apache-2.0 고지](licenses/Moraya-Apache-2.0.txt)와 [편집 엔진의 라이선스 고지](licenses/moraya-core/LICENSING.md)를 보존합니다.
 
 ## 실행
 
@@ -16,8 +16,15 @@ src-tauri\target\release\typst_viewer.exe "example.typ"
 | --- | --- |
 | 파일 열기 | Ctrl+O |
 | 새 Markdown / Typst 문서 | Ctrl+N / Ctrl+Shift+N |
+| Markdown 직접 편집 | Ctrl+4 |
 | 보기 / 분할 / 편집 | Ctrl+1 / Ctrl+2 / Ctrl+3 |
 | 저장 / 다른 이름으로 저장 | Ctrl+S / Ctrl+Shift+S |
+
+## 직접 편집
+
+Markdown 문서를 열면 본문을 클릭해 바로 수정할 수 있습니다. 서식 도구에서 제목이나 본문을 선택하고, 글자를 드래그해 굵게 또는 기울임을 적용하세요. Ctrl+Z로 실행을 취소하고 Ctrl+Y로 다시 실행합니다. 읽을 때는 **보기**, 원문과 결과를 함께 확인할 때는 **분할**을 선택하세요.
+
+직접 편집한 문서는 저장할 때 Markdown 표기와 공백이 정리될 수 있습니다. 원문 표기를 유지해야 한다면 **편집**에서 수정하세요. Typst는 원문과 미리보기를 사용합니다.
 
 ## 미리보기
 

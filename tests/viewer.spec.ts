@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("Markdown, math, Mermaid, tables and zoom", async ({ page }) => {
   await page.goto("/");
   await page.getByText("+ MD", { exact: true }).click();
+  await page.getByText("분할", { exact: true }).click();
   await page
     .locator("textarea")
     .fill(
@@ -50,6 +51,7 @@ test("Dark viewer preserves an unsaved buffer when discarding is cancelled", asy
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByText("+ MD", { exact: true }).click();
+  await page.getByText("분할", { exact: true }).click();
   const editor = page.locator("textarea");
   await editor.fill("수정 중");
   page.once("dialog", (dialog) => dialog.dismiss());

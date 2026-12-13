@@ -9,7 +9,9 @@
 
   type Note = { path: string; text: string };
   const modes = ["보기", "분할", "편집"] as const;
-  let mode = $state<(typeof modes)[number]>("보기");
+  let mode = $state<(typeof modes)[number] | "직접 편집">("보기");
+  let revision = $state(0);
+  const visualEditor = () => import("$lib/editor/VisualEditor.svelte");
   let path = $state(""),
     source = $state(""),
     saved = $state("");
@@ -25,6 +27,7 @@
   );
   let title = $derived((dirty ? "● " : "") + name + " — Typst Viewer");
   let start = $state(true);
+  let markdown = $derived(!start && !typst && !/\.txt$/i.test(path));
   let original = $state(false);
   let generation = 0;
   let pending = Promise.resolve();
@@ -37,7 +40,7 @@
       text = source,
       isTyp = typst,
       current = path;
-    if (mode === "편집" || start) return;
+    if (mode === "편집" || mode === "직접 편집" || start) return;
     const timer = setTimeout(
       () => {
         pending = pending.then(async () => {
@@ -100,7 +103,8 @@
     path = source = saved = error = previewError = "";
     original = false;
     typst = asTypst;
-    mode = "분할";
+    revision++;
+    mode = asTypst ? "분할" : "직접 편집";
     start = false;
   }
   async function open(startup = false) {
@@ -111,7 +115,8 @@
       const note = await invoke<Note | null>("open_file", { startup });
       if (note) {
         load(note);
-        mode = "보기";
+        revision++;
+        mode = markdown ? "직접 편집" : "보기";
         preview.scrollTop = 0;
       }
     } catch (e) {
@@ -130,7 +135,10 @@
         text: source,
         typst,
       });
-      if (note) load(note);
+      if (note) {
+        load(note);
+        if (!markdown && mode === "직접 편집") mode = "편집";
+      }
     } catch (e) {
       error = String(e);
     } finally {
@@ -140,6 +148,11 @@
   function key(e: KeyboardEvent) {
     if (!e.ctrlKey || e.altKey || diagram) return;
     const k = e.key.toLowerCase();
+    if (k === "4" && markdown) {
+      e.preventDefault();
+      mode = "직접 편집";
+      return;
+    }
     if (!["o", "n", "s", "1", "2", "3"].includes(k)) return;
     e.preventDefault();
     if (k === "o") void open();
@@ -185,6 +198,11 @@
     >
   {/if}
   <nav>
+    {#if markdown}<button
+        title="Ctrl+4"
+        class:active={mode === "직접 편집"}
+        onclick={() => (mode = "직접 편집")}>직접 편집</button
+      >{/if}
     {#each modes as label, i}
       <button
         class:active={mode === label}
@@ -207,7 +225,22 @@
       >
     </section>
   {/if}
-  {#if !start && mode !== "보기"}
+  {#if mode === "직접 편집"}
+    {#key revision}
+      {#await visualEditor()}
+        <p>편집기 여는 중…</p>
+      {:then component}
+        <component.default
+          initial={source}
+          change={(s) => (source = s)}
+          {busy}
+          zoom={(svg) => (diagram = svg)}
+        />
+      {:catch issue}
+        <aside role="alert">{String(issue)}</aside>
+      {/await}
+    {/key}
+  {:else if !start && mode !== "보기"}
     <textarea
       aria-label="원문"
       readonly={busy}
@@ -215,7 +248,7 @@
       bind:value={source}
     ></textarea>
   {/if}
-  <div class="paper" hidden={mode === "편집" || start}>
+  <div class="paper" hidden={mode === "편집" || mode === "직접 편집" || start}>
     {#if previewError}<aside role="alert">{previewError}</aside>{/if}
     <div class="preview" class:original bind:this={preview}></div>
   </div>
